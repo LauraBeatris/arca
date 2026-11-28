@@ -5,6 +5,7 @@ import {
   isLang,
   langFromAcceptLanguage,
 } from "@/lib/lang";
+import { siteUrl } from "@/lib/site";
 
 /**
  * Picks the interface language for every page request.
@@ -18,6 +19,19 @@ import {
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // The production site also answers at Vercel's own addresses (the project's
+  // first one, arca-khaki-one.vercel.app, and each deployment's). Send those
+  // to the real domain, so search engines and shared links meet one site.
+  // Preview deployments keep their own address.
+  const host = request.headers.get("host");
+  if (
+    process.env.VERCEL_ENV === "production" &&
+    host &&
+    host !== siteUrl.host
+  ) {
+    return NextResponse.redirect(new URL(pathname + search, siteUrl), 308);
+  }
 
   // No page ends in punctuation, so send a URL that does to the page it
   // meant instead of a not-found page Google reports as "noindex". Two ways
